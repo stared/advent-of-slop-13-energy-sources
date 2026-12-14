@@ -1,3 +1,4 @@
+import grid from './grid.json'
 import './style.css'
 
 const foods = [
@@ -38,34 +39,6 @@ const icons = [
   '<path fill="#e77960" d="M-29 9Q-25 -14 5 -21C35 -28 38 14 12 16Q-25 31 -29 9Z"/><circle cx="11" cy="-4" r="8" fill="#fff3cd"/><path d="M-17 1Q-9 4 -9 14 M-4 -9L-1 0" stroke="#fff3cd"/>'
 ]
 const el = (id:string)=>document.getElementById(id)!
-const [food, amount, time] = location.hash.slice(1).split('-')
-const initial = foods.findIndex(([name])=>name.toLowerCase()===food)
-let choice = initial<0?3:initial
-let portion = Number(amount)>=0 && Number(amount)<=2400 && Number(amount)%50===0 ? Number(amount) : 400
-let minutes = [0,15,30,45,60,90,120].includes(Number(time)) ? Number(time) : 30
-el('app').innerHTML = `
-<header><div><h1>It all comes <br>from the <em>Sun</em></h1>
-<p>How much sunlight grows a day of food?</p></div>
-<div class="menu">
-<nav aria-label="Choose food to replace some of the plants">${foods.map(([name],i)=>`<button data-food="${i}"><svg aria-hidden="true" viewBox="-35 -35 70 70" fill="none" stroke="#382f22" stroke-width="2.5" stroke-linecap="round">${icons[i]}</svg>${name}</button>`).join('')}</nav>
-<div class="mix"><output id="plants"></output><output id="animal"></output></div>
-<input id="portion" type="range" min="0" max="2400" value="400" step="50" aria-label="Calories from selected animal food">
-</div></header>
-<section aria-label="Energy flow diagram"><div id="chart"></div></section>
-<footer>
-<div><b>Sunlight on the field</b><div id="compare" aria-live="polite"></div></div>
-<label><b>Cooking at 1 kW</b>
-<select id="minutes" aria-label="Minutes of cooking">${[0,15,30,45,60,90,120].map(n=>`<option value="${n}" ${n===minutes?'selected':''}>${n} min</option>`).join('')}</select><div id="cost"></div></label>
-<div class="tools"><button id="pause">Ⅱ Pause</button>
-<details><summary>Model &amp; sources</summary>
-<p>All figures cover one person’s 2,400 kcal day. The sunlight total adds up the light falling on the growing area over the growing season. It is energy, not energy per square metre. For example, 600 kWh could mean 1 m² receiving 600 kWh/m², or 2 m² receiving half that.</p>
-<p>The gold ribbon splits at the field. We assume 1% becomes plant biomass, near the upper end of <a href="https://academic.oup.com/jxb/article/66/21/6535/2893306">seasonal estimates for annual crops</a>. After the scale break, ribbons are 100 times wider per kcal. The chart fits each diet to the same space. The two comparison bars below the chart use the same scale as each other.</p>
-<p>For every 100 kcal of feed, we count 24 kcal of milk, 19 of eggs, 13 of chicken or 1.9 of beef, using <a href="https://ourworldindata.org/grapher/energy-efficiency-of-meat-and-dairy-production">Alexander et al. via Our World in Data</a>. Feed can include grass and byproducts people cannot eat. This estimates energy flows. It doesn't tell you how much cropland or pasture is needed.</p>
-<p>For an illustrative farm budget we model all plant food and feed as grain from one <a href="https://sja.aup.edu.pk/sj_pdf/2.pdf#page=6">maize trial, Table IV</a>. Conventional tillage used 1,092.2 MJ of diesel and 10,674 MJ of fertilizer energy per 83,109.39 MJ of grain. Actual feed mixes and farming practices vary widely. We assume all biomass is available as food or feed and omit residues, transport, processing, refrigeration and food waste.</p>
-<p>Blue streams show energy spent growing and cooking food. These inputs don't add calories to the food. Cooking assumes a steady 1 kW load for the time you choose. 1 kWh equals about 860 kcal.</p>
-</details></div>
-</footer>`
-
 const group=(x:number,y:number,art:string)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#382f22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3">${art}</g>`
 const label=(x:number,y:number,title:string,val:string)=>`<text x="${x}" y="${y}">${title}<tspan x="${x}" dy="22">${val}</tspan></text>`
 
@@ -90,64 +63,118 @@ function stream(path:string,w:number,color:string,turn?:[number,number,number,nu
  return `<g fill="none"><path d="${path}" stroke="${color}" stroke-width="${w}"/>${dots}</g>`
 }
 const kcal=(v:number)=>fmt(v)+' kcal'
-const kWh=(v:number)=>(v<8600?(v*4.184/3600).toFixed(1):fmt(v*4.184/3600))+' kWh'
-function draw(){
- const [name,eff]=foods[choice]!
- history.replaceState(null,'','#'+name.toLowerCase()+'-'+portion+'-'+minutes)
- const animal=choice?portion:0
- const feed=animal/eff, direct=2400-animal, total=direct+feed
- const unit=128/total, d=direct*unit, f=feed*unit, out=animal*unit
- const diesel=total*1092.2/83109.39, fertilizer=total*10674/83109.39
- const cooking=minutes/60*3600/4.184
- const solar=total*100
- const side=(x:number,end:number,v:number)=>v? `<g transform="translate(${x} 386) rotate(-90)">${stream('M0 0 H'+(386-end),v*unit,'#5797a4')}</g>`:''
- el('chart').innerHTML=`<svg viewBox="0 0 1160 445" role="img" aria-label="${kWh(solar)} of sunlight for ${kcal(direct)} of plants and ${kcal(animal)} of ${name.toLowerCase()}.">
- ${stream('M85 140 H152',128,'#ffd57b')}
- ${loss([152,140.64,88,275],126.72,'#ffd57b')}
- ${stream('M152 76.64 H330',1.28,'#df9f16')}
- <g stroke="#534128" stroke-width="2"><path d="M309 62l-9 29 M316 62l-9 29"/></g>
- ${stream('M332 140 H410',128,'#ffd57b')}
- ${stream(`M410 ${76+d/2} C545 ${76+d/2} 560 ${60+d/2} 720 ${60+d/2} S910 110 1060 110`,d,'#a5c774')}
- ${animal?`${stream(`M410 ${204-f/2} C538 ${204-f/2} 580 212 720 212`,f,'#8eb478')}
- ${stream(`M720 ${212-f/2+out/2} C875 ${212-f/2+out/2} 885 ${110+(d+out)/2} 1060 ${110+(d+out)/2}`,out,'#ed9060')}
- ${loss([720,212+out/2,125,351],f-out,'#daac87')}
- ${group(720,212,choice===1||choice===4?cow:hen)}
- ${label(720,302,name,kcal(animal))}
- ${label(564,289,'Animal feed',kcal(feed))}
- ${label(845,374,'Heat, manure & other tissue',kcal(feed-animal))}`:''}
- ${group(88,140,sun)}${group(410,140,wheat)}${group(1060,110,bowl)}
- ${label(87,252,'Sunlight',kWh(solar))}
- ${label(411,248,'Plants grown',kcal(total))}
- ${label(720,24,'Plants eaten directly',kcal(direct))}
- ${label(1060,215,'Your day','2,400 kcal')}
- ${label(233,37,'1% stored',kWh(total))}
- <text class="zoom" x="377" y="58">×100 scale</text>
- ${label(237,302,'99% heat & reflection',kWh(solar*.99))}
- ${side(355,282,diesel)}${side(480,282,fertilizer)}${side(1060,258,cooking)}
- ${label(355,407,'Farm diesel',kcal(diesel))}
- ${label(480,407,'Fertilizer',kcal(fertilizer))}
- ${label(1060,407,'Cooking',kcal(cooking))}
- </svg>`
- el('plants').textContent=kcal(direct)+' plants'
- el('animal').textContent=choice?kcal(animal)+' '+name.toLowerCase():''
- const slider=el('portion') as HTMLInputElement
- slider.disabled=!choice
- slider.style.setProperty("--share",animal/24+"%")
- slider.value=String(animal)
- slider.setAttribute('aria-valuetext',el('animal').textContent)
- const bar=(val:number,text:string)=>`<div class="bar">${text}<i style="width:${val/Math.max(6000,total)*100}%"></i><span>${kWh(val*100)}</span></div>`
- el('compare').innerHTML=bar(2400,'Plants only')+bar(total,'Your day')
- el('cost').textContent=kcal(diesel+fertilizer+cooking)+' for farming and cooking'
- document.querySelectorAll('[data-food]').forEach((b,j)=>b.setAttribute('aria-pressed',String(choice===j)))
+const diets = {
+  'Mixed': [1740, 240, 100, 200, 120],
+  'Meat-heavy': [1320, 220, 110, 350, 400],
+  'No beef': [1820, 230, 100, 250, 0],
+  'Vegetarian': [1980, 290, 130, 0, 0],
+  'Vegan': [2400, 0, 0, 0, 0],
+} as const
+const sources = ['Coal','Gas','Oil','Nuclear','Solar','Wind','Hydro','Other renewables']
+const colors = ['#655f60','#b27149','#887467','#9069a8','#d09a0a','#448e87','#4975ae','#6e943d']
+const kWh=(v:number)=>fmt(v*4.184/3600)+' kWh'
+const scaled=(art:string,size:number)=>`<g transform="scale(${size})">${art}</g>`
+const pot = `<path fill="#9dcaca" d="M-31 -10 H31 V12 Q31 24 21 24 H-21 Q-31 24 -31 12Z"/>
+<path d="M-31 0H-40V-5H-31 M31 0H40V-5H31 M-34 -11H34 Q30 -22 0 -22 Q-30 -22 -34 -11Z" fill="#5797a4"/>
+<path d="M-6 -22V-27H6V-22 M-36 29H36"/>`
+const params=new URLSearchParams(location.hash.slice(1))
+function select(key:string,items:string[],fallback:string){
+ const current=params.get(key) || fallback
+ return `<select id="${key}">${items.map(n=>`<option ${n===current?'selected':''}>${n}</option>`).join('')}</select>`
 }
-document.querySelectorAll('[data-food]').forEach((b,i)=>b.addEventListener('click',()=>{
- choice=i
- if(!portion)portion=400
- draw()
-
-}))
-el('portion').oninput=e=>{portion=Number((e.target as HTMLInputElement).value);draw()}
-el('minutes').onchange=e=>{minutes=Number((e.target as HTMLSelectElement).value);draw()}
+el('app').innerHTML=`
+<header><h1>It all comes from the <em>Sun</em></h1>
+<label>Daily diet ${select('diet',Object.keys(diets),'Mixed')}</label>
+<label>Cooking in ${select('country',Object.keys(grid),'Poland')}</label></header>
+<section id="chart" aria-live="polite"></section>
+<footer><button id="pause"></button>
+<details><summary>Model &amp; sources</summary>
+<p>Each example diet adds up to 2,400 kcal. These are illustrative menus independent of the country. Select a country to change the electricity powering the stove.</p>
+<p>The gold ribbon shows total sunlight falling on the growing area over the season. We assume 1% becomes plant biomass, near the upper end of <a href="https://academic.oup.com/jxb/article/66/21/6535/2893306">seasonal estimates for annual crops</a>. Beyond the scale break, ribbons are 100 times wider per unit of energy. Each diet is scaled to fit. Cooking sources are magnified separately to show the mix.</p>
+<p>For every 100 kcal of feed, we count 24 kcal of milk, 19 of eggs, 13 of chicken or 1.9 of beef, using <a href="https://ourworldindata.org/grapher/energy-efficiency-of-meat-and-dairy-production">Alexander et al. via Our World in Data</a>. Feed can include grass and byproducts people cannot eat.</p>
+<p>We model plant food and feed using one <a href="https://sja.aup.edu.pk/sj_pdf/2.pdf#page=6">maize trial, Table IV</a>. Conventional tillage used 1,092.2 MJ of diesel and 10,674 MJ of fertilizer energy per 83,109.39 MJ of grain. Petroleum diesel and gas-based nitrogen fertilizer are illustrative pathways. <a href="https://www.iea.org/reports/ammonia-technology-roadmap/executive-summary">Ammonia can also come from coal</a>. These farm assumptions stay fixed. We omit crop residues, transport, processing, refrigeration and food waste.</p>
+<p>The stove uses an assumed 0.5 kWh (430 kcal) per day. Shares use 2024 domestic electricity generation from <a href="https://github.com/owid/energy-data">Our World in Data and Ember</a>, without adjusting for trade, time of day or grid losses. The four largest sources are shown individually. The remaining sources are grouped. Farm and cooking inputs support production without adding calories to the food.</p>
+</details></footer>`
+const diet=el('diet') as HTMLSelectElement
+const country=el('country') as HTMLSelectElement
+function electricity(){
+ const mix=grid[country.value as keyof typeof grid]
+ const ranking=mix.map((pct,i)=>({pct,name:sources[i]!,color:colors[i]!})).filter(s=>s.pct>0).sort((a,b)=>b.pct-a.pct)
+ const rows=ranking.slice(0,4)
+ if(ranking.length>4)rows.push({name:'Other',color:'#847f72',pct:ranking.slice(4).reduce((a,s)=>a+s.pct,0)})
+ let edge=437
+ return rows.map(({name,pct,color},i)=>{
+   const y=457+(i-(rows.length-1)/2)*27
+   const width=pct*.4
+   const end=edge+width/2
+   edge+=width
+   return `${stream(`M926 ${y} C1000 ${y} 998 ${end} 1110 ${end}`,width,color)}
+   <text x="915" y="${y+5}" class="source" style="text-anchor:end">${name}  ${pct<.1?'&lt;0.1':+pct.toFixed(1)}%</text>`
+ }).join('')
+}
+function draw(){
+ const amounts=diets[diet.value as keyof typeof diets]
+ const plants=amounts[0]
+ const feed=amounts.reduce<number>((sum,n,i)=>sum+n/foods[i]![1],0)-plants
+ const total=plants+feed, unit=128/total
+ const cropWidth=plants*unit, feedWidth=feed*unit
+ const edible=(2400-plants)*unit, waste=feedWidth-edible
+ const cooking=1800/4.184
+ const solar=total*100
+ const diesel=total*1092.2/83109.39, fertilizer=total*10674/83109.39
+ // Stack the edible streams where they leave the animals and enter the bowl.
+ let origin=242-feedWidth/2
+ let target=157-2400*unit/2
+ const branches=amounts.map((n,i)=>{
+   const y=i?58+i*72:Math.max(58,10+cropWidth/2)
+   const w=n*unit
+   const start=i?origin+w/2:81+w/2
+   const end=target+w/2
+   target+=w
+   if(i) origin+=w
+   const path=i?`M588 ${start} C682 ${start} 690 ${y} 763 ${y}`:
+     `M362 ${start} C480 ${start} 505 ${y} 763 ${y}`
+   const ribbon=stream(path+` H866 C975 ${y} 979 ${end} 1110 ${end}`,w,i?'#e98d54':'#a6c76f')
+   return ribbon+`<g opacity="${n?1:.42}">${group(754,y,scaled(icons[i]!,0.84))}
+   ${label(831,y-7,foods[i]![0],kcal(n))}</g>`
+ }).join('')
+ const input=(x:number,y:number,v:number,to:number)=>`<g transform="translate(${x} ${y}) rotate(-90)">
+ ${stream(`M0 0 H34 C115 0 96 ${to-x} ${y-225} ${to-x} Q${y-170} ${to-x} ${y-145} ${362-x}`,v*unit,'#5797a4')}</g>`
+ el('chart').innerHTML=`<svg viewBox="0 0 1210 565" role="img" aria-label="${diet.value} day in ${country.value}. ${kWh(solar)} sunlight, ${kcal(feed)} animal feed. ${amounts.map((n,i)=>foods[i]![0]+' '+kcal(n)).join(', ')}">
+ ${stream('M83 145 H131',128,'#ffd57b')}
+ ${loss([131,145.64,85,299],126.72,'#ffd57b')}
+ ${stream('M131 81.64 H294',1.28,'#cc8d00')}
+ <path stroke="#534128" stroke-width="2" d="M285 68l-9 27 M293 68l-9 27"/>
+ ${stream('M295 145 H362',128,'#ffd57b')}
+ ${stream(`M362 ${209-feedWidth/2} C463 ${209-feedWidth/2} 487 242 588 242`,feedWidth,'#8eb478')}
+ ${feed?loss([588,242+edible/2,80,463],waste,'#d7ad87'):''}
+ ${branches}
+ ${input(237,468,diesel,302)}
+ ${input(464,468,fertilizer,432)}
+ <g transform="translate(1110 457) rotate(-90)">${stream('M0 0 H300',cooking*unit,'#5797a4')}</g>
+ ${electricity()}
+ ${group(83,145,scaled(sun,.92))}${group(362,145,wheat)}${group(1110,157,bowl)}
+ ${label(77,256,'Sunlight',kWh(solar))}
+ ${label(200,40,'1% stored',kWh(total))}
+ <text class="zoom" x="350" y="61">×100 scale</text>
+ ${label(181,326,'Heat & reflection',kWh(solar*.99))}
+ ${label(369,251,'Plants grown',kcal(total))}
+ ${label(1110,53,'Your day','2,400 kcal')}
+ ${feed?`${group(565,233,scaled(cow,.8))}${group(612,263,scaled(hen,.65))}
+ ${label(552,331,'Animal feed',kcal(feed))}
+ ${label(652,492,'Heat, manure', '& other tissue')}
+ <text x="652" y="535" class="amount">${kcal(feed-2400+plants)}</text>`:''}
+ ${label(237,495,'Farm diesel',kcal(diesel))}
+ ${label(464,495,'Fertilizer',kcal(fertilizer))}
+ <text x="237" y="542" class="zoom">from petroleum</text>
+ <text x="464" y="542" class="zoom">using natural gas</text>
+ ${group(1110,457,pot)}
+ ${label(1110,514,'Electric stove','0.5 kWh')}
+ <text x="998" y="369" class="grid">2024 electricity mix</text>
+ </svg>`
+ history.replaceState(null,'','#'+new URLSearchParams({diet:diet.value,country:country.value}))
+}
+diet.onchange=country.onchange=draw
 function pause(stop:boolean){
  el('chart').classList.toggle('paused',stop)
  el('pause').textContent=stop?'▶ Play':'Ⅱ Pause'
