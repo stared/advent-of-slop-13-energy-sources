@@ -21,8 +21,8 @@ button{color:inherit;background:none;border:0;cursor:pointer;font:inherit;paddin
 details{max-width:740px}
 summary{cursor:pointer}a{color:#296147}
 @media(max-height:700px) and (min-width:950px){
- main{padding-top:32px;max-width:1100px}h1{font-size:46px}
- #chart{max-width:1060px;margin:6px auto 0}
+ main{padding-top:32px;max-width:1100px}h1{font-size:42px}
+ #chart{max-width:901px;margin:6px auto 0}
 }
 @media(max-width:930px){
  header{flex-wrap:wrap;justify-content:center;gap:18px}h1{width:100%;text-align:center}
@@ -30,3 +30,4 @@ summary{cursor:pointer}a{color:#296147}
  #chart{overflow:auto}#chart svg{min-width:980px}
  #chart:before{content:'Swipe to follow the flow →';font-size:13px;color:#685d45;position:sticky;left:2%}
 }
+@media(min-width:950px) and (min-height:701px){#chart{max-width:calc((100svh - 160px) * 1.8)}}
