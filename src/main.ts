@@ -1,3 +1,4 @@
+import { symbols } from './symbols'
 import grid from './grid.json'
 import './style.css'
 
@@ -78,7 +79,7 @@ const diets = {
 } as const
 const sources = ['Coal','Natural gas','Petroleum','Nuclear','Solar','Wind','Hydro','Other renewables']
 const colors = ['#655f60','#b27149','#887467','#9069a8','#d09a0a','#448e87','#4975ae','#6e943d']
-const kWh=(v:number)=>fmt(v*4.184/3600)+' kWh'
+const symbol=(name:string,x:number,y:number,size=.85)=>group(x,y,scaled(symbols[name]!,size))
 const scaled=(art:string,size:number)=>`<g transform="scale(${size})">${art}</g>`
 const pot = `<path fill="#9dcaca" d="M-31 -10 H31 V12 Q31 24 21 24 H-21 Q-31 24 -31 12Z"/>
 <path d="M-31 0H-40V-5H-31 M31 0H40V-5H31 M-34 -11H34 Q30 -22 0 -22 Q-30 -22 -34 -11Z" fill="#5797a4"/>
@@ -98,8 +99,8 @@ el('app').innerHTML=`
 <p>Each example diet adds up to 2,400 kcal. These are illustrative menus independent of the country. Select a country to change the electricity powering the stove.</p>
 <p>The gold ribbon shows total sunlight falling on the growing area over the season. We assume 1% becomes plant biomass, near the upper end of <a href="https://academic.oup.com/jxb/article/66/21/6535/2893306">seasonal estimates for annual crops</a>. Beyond the scale break, ribbons are 100 times wider per unit of energy. All diets use the same scale. The vertical thickness of each ribbon measures energy. Moving dots mark direction and remain visible on very thin ribbons. Farm inputs and electricity exit as separate energy costs, without adding food calories.</p>
 <p>For every 100 kcal of feed, we count 24 kcal of milk, 19 of eggs, 13 of chicken or 1.9 of beef, using <a href="https://ourworldindata.org/grapher/energy-efficiency-of-meat-and-dairy-production">Alexander et al. via Our World in Data</a>. Feed can include grass and byproducts people cannot eat.</p>
-<p>We model plant food and feed using one <a href="https://sja.aup.edu.pk/sj_pdf/2.pdf#page=6">maize trial, Table IV</a>. Conventional tillage used 1,092.2 MJ of diesel and 10,674 MJ of fertilizer energy per 83,109.39 MJ of grain. The model assigns the entire fertilizer energy budget to natural gas and the diesel budget to petroleum, without refining losses. These are illustrative pathways. <a href="https://www.iea.org/reports/ammonia-technology-roadmap/executive-summary">Ammonia can also come from coal</a>. These farm assumptions stay fixed. We omit crop residues, transport, processing, refrigeration and food waste.</p>
-<p>The stove uses an assumed 0.5 kWh (430 kcal) per day. Shares use 2024 domestic electricity generation from <a href="https://github.com/owid/energy-data">Our World in Data and Ember</a>, without adjusting for trade, time of day or grid losses. Percentages measure electricity output. For the input ribbons we estimate fuel and nuclear heat using <a href="https://www.eia.gov/electricity/annual/table.php?t=epa_08_01.html">2024 US power plant heat rates</a> for every country. Renewables enter at their electricity output. The difference leaves as power plant heat. Small sources are grouped after accounting for conversion. Farm and cooking inputs support production without adding calories to the food.</p>
+<p>We model plant food and feed using one <a href="https://sja.aup.edu.pk/sj_pdf/2.pdf#page=6">maize trial, Table IV</a>. Conventional tillage used about 13 kcal of diesel and 128 kcal of fertilizer energy per 1,000 kcal of grain. The model assigns the entire fertilizer energy budget to natural gas and the diesel budget to petroleum, without refining losses. These are illustrative pathways. <a href="https://www.iea.org/reports/ammonia-technology-roadmap/executive-summary">Ammonia can also come from coal</a>. These farm assumptions stay fixed. We omit crop residues, transport, processing, refrigeration and food waste.</p>
+<p>The stove uses an assumed 430 kcal per day. Shares use 2024 domestic electricity generation from <a href="https://github.com/owid/energy-data">Our World in Data and Ember</a>, without adjusting for trade, time of day or grid losses. Percentages measure electricity output. For the input ribbons we estimate fuel and nuclear heat using <a href="https://www.eia.gov/electricity/annual/table.php?t=epa_08_01.html">2024 US power plant heat rates</a> for every country. Renewables enter at their electricity output. The difference leaves as power plant heat. Small sources are grouped after accounting for conversion. Farm and cooking inputs support production without adding calories to the food.</p>
 </details></footer>`
 const diet=el('diet') as HTMLSelectElement
 const country=el('country') as HTMLSelectElement
@@ -144,21 +145,23 @@ function energyInputs(diesel:number,fertilizer:number,farmTop:number){
    const amount=pct>0&&pct<.1?'&lt;0.1':+pct.toFixed(1)
    return `
     ${shared?`
-     ${stream([[101,sourceY],[156,sourceY]],width+farmWidth,color)}
-     ${stream([[156,sourceY-width/2],[240,sourceY-width/2],[382,farmEnd]],farmWidth,color)}
-     ${label(66,sourceY-7,name,kcal(farm+energy))}
-     ${label(242,sourceY-7,i===0?'Fertilizer':'Farm diesel',kcal(farm))}
+     ${stream([[121,sourceY],[156,sourceY]],width+farmWidth,color)}
+     ${stream([[156,sourceY-width/2],[306,sourceY-width/2],[382,farmEnd]],farmWidth,color)}
+     ${label(58,sourceY-7,name,kcal(farm+energy))}
+     ${label(237,sourceY-7,i===0?'Fertilizer':'Farm diesel',kcal(farm))}
     `:''}
     ${stream(shared?[[156,sourceY+farmWidth/2],[i===0?235:200,y-3],[320,y],[412,y],[558,end]]:[[323,y],[412,y],[558,end]],width,color)}
     <text x="302" y="${y+5}" class="source" style="text-anchor:end">${name}</text>
-    <circle cx="320" cy="${y}" r="5" fill="${color}"/>
+    ${symbol(name,321,y,.51)}
+    ${shared?symbol(name,128,sourceY)+symbol(i===0?'fertilizer':'diesel',306,sourceY-width/2):''}
     <text x="370" y="${y+5}" class="source">${amount}%</text>`
  }).join('')
  return paths+
  stream([[558,526],[823,526],[1020,stoveY+(mealWidth+powerWidth)/2]],powerWidth,blue)+
  stream([[558,top+powerWidth+heat*unit/2],[798,612]],heat*unit,'#b49a86')+
- (heat>0.001?label(902,606,'Power plant heat',kcal(heat)):'')+
- label(567,487,'Power generation',kcal(input))+
+ (heat>0.001?symbol('heat',798,612)+label(902,606,'Power plant heat',kcal(heat)):'')+
+ symbol('generator',558,526,1.05)+symbol('electricity',710,526)+
+ label(563,471,'Power generation',kcal(input))+
  '<text x="357" y="435" class="grid">2024 electricity mix</text>'
 }
 function draw(){
@@ -166,7 +169,7 @@ function draw(){
  const plants=amounts[0]
  const feed=amounts.reduce<number>((sum,n,i)=>sum+n/foods[i]![1],0)-plants
  const total=plants+feed
- const cropWidth=plants*unit, feedWidth=feed*unit
+ const feedWidth=feed*unit
  const edible=(2400-plants)*unit, waste=feedWidth-edible
  const solar=total*100
  const diesel=total*1092.2/83109.39, fertilizer=total*10674/83109.39
@@ -179,7 +182,7 @@ function draw(){
  const branches=amounts.map((n,i)=>{
    const y=41+i*64
    const w=n*unit
-   const start=i?origin+w/2:plantTop+cropWidth/2
+   const start=i?origin+w/2:plantTop+w/2
    const end=target+w/2
    target+=w
    if(i) origin+=w
@@ -193,9 +196,9 @@ function draw(){
  const tip=lightTop+stored/2
  const svg=`
  ${stream([[69,131],[139,131]],light,'#faca63')}
- ${stream([[139,131+stored/2],[246,149]],light-stored,'#faca63')}
- ${stream([[139,tip],[282,tip]],stored,'#c88500')}
- <path stroke="#534128" stroke-width="2" d="M288 ${tip-11}l-7 22 M295 ${tip-11}l-7 22"/>
+ ${stream([[139,131+stored/2],[217,152]],light-stored,'#faca63')}
+ ${stream([[139,tip],[218,tip],[282,134]],stored,'#c88500')}
+ <path stroke="#534128" stroke-width="2" d="M288 123l-7 22 M295 123l-7 22"/>
  ${stream([[296,134],[382,134]],light,'#faca63')}
 
 
@@ -208,24 +211,24 @@ function draw(){
  ${stream([[1020,stoveY+(mealWidth+powerWidth)/2],[1170,277]],powerWidth,blue)}
  ${group(74,131,scaled(sun,.82))}${group(382,134,wheat)}
  ${group(1020,stoveY,pot)}${group(1160,stoveY,scaled(bowl,.85))}
- ${label(70,245,'Sunlight',kWh(solar))}
- ${label(198,tip-39,'1% stored',kWh(total))}
- <text class="zoom" x="294" y="9">×100 scale</text>
- ${label(211,265,'99% escapes',kWh(solar*.99))}
- ${label(412,13,'Plants grown',kcal(total))}
+ ${label(70,245,'Sunlight',kcal(solar))}
+ ${symbol('stored',201,tip,.61)+label(183,tip-39,'1% stored',kcal(total))}
+ <text class="zoom" x="287" y="173">×100 scale</text>
+ ${symbol('escape',217,152)+label(219,265,'99% escapes',kcal(solar*.99))}
+ ${label(422,13,'Plants grown',kcal(total))}
  ${label(1150,62,'Your day','2,400 kcal')}
  ${feed?`${group(579,221,scaled(cow,.78))}${group(624,248,scaled(hen,.64))}
- ${label(568,110,'Animal feed',kcal(feed))}
- ${label(726,391,'Animal losses',kcal(feed-2400+plants))}`:''}
+ ${symbol('feed',492,(farmTop-feedWidth/2+feedY)/2)+label(569,108,'Animal feed',kcal(feed))}
+ ${symbol('losses',800,379,1.07)+label(711,391,'Animal losses',kcal(feed-2400+plants))}`:''}
 
 
- ${label(514,404,'Farm energy',kcal(diesel+fertilizer))}
- ${label(1143,310,'Stove heat',kcal(stoveEnergy))}
- ${label(1016,87,'Electric stove','0.5 kWh')}
+ ${symbol('farm',529,373)+label(514,413,'Farm energy',kcal(diesel+fertilizer))}
+ ${symbol('heat',1170,277)+label(1143,316,'Stove heat',kcal(stoveEnergy))}
+ ${label(1016,87,'Electric stove',kcal(stoveEnergy))}
 
- <text x="719" y="506" class="grid">Electricity · ${kcal(stoveEnergy)}</text>
+ <text x="722" y="499" class="grid">Electricity · ${kcal(stoveEnergy)}</text>
  `
- el('chart').innerHTML=`<svg viewBox="0 -22 1220 675" role="img" aria-label="${diet.value} day in ${country.value}. ${kWh(solar)} sunlight, ${kcal(feed)} animal feed. ${amounts.map((n,i)=>foods[i]![0]+' '+kcal(n)).join(', ')}">${svg}</svg>`
+ el('chart').innerHTML=`<svg viewBox="0 -22 1220 675" role="img" aria-label="${diet.value} day in ${country.value}. ${kcal(solar)} sunlight, ${kcal(feed)} animal feed. ${amounts.map((n,i)=>foods[i]![0]+' '+kcal(n)).join(', ')}">${svg}</svg>`
  history.replaceState(null,'','#'+new URLSearchParams({diet:diet.value,country:country.value}))
 }
 diet.onchange=country.onchange=draw

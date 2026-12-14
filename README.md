@@ -4,7 +4,7 @@ One diagram for [Day 13 of Advent of AI Slop](https://advent-of-slop.quesma.com/
 
 Run locally with `pnpm install` and `pnpm dev`. Use `pnpm build` for the static site.
 
-All flows move left to right. Diets share a fixed scale with one marked 100× enlargement after sunlight capture. The gas and petroleum branches split between farming and power generation. Ribbon thickness measures energy and dots indicate direction.
+All energy labels use kcal. All flows move left to right. Diets share a fixed scale with one marked 100× enlargement after sunlight capture. The gas and petroleum branches split between farming and power generation. Ribbon thickness measures energy and dots indicate direction.
 
 ## Sources and assumptions
 
@@ -12,7 +12,7 @@ All flows move left to right. Diets share a fixed scale with one marked 100× en
 - [Journal of Experimental Botany](https://academic.oup.com/jxb/article/66/21/6535/2893306) discusses seasonal sunlight conversion in annual crops. The illustration assumes 1% and treats all biomass as available food or feed.
 - [Qadir et al., Table IV](https://sja.aup.edu.pk/sj_pdf/2.pdf#page=6) provides the conventional tillage maize example for diesel and fertilizer. Petroleum diesel and [natural gas for ammonia](https://www.iea.org/reports/ammonia-technology-roadmap/executive-summary) are example pathways held constant across countries.
 - [US EIA Table 8.1](https://www.eia.gov/electricity/annual/table.php?t=epa_08_01.html) provides 2024 average heat rates for coal, petroleum, natural gas and nuclear plants. These US averages are illustrative for other countries. Renewable sources enter at electricity output.
-- [Our World in Data energy dataset](https://github.com/owid/energy-data) provides 2024 domestic electricity generation shares. The local grid.json contains coal, gas, oil, nuclear, solar, wind, hydro and other renewables in that order for 195 countries and territories. The model allocates 0.5 kWh of cooking electricity by generation share and omits trade, transport, refrigeration, processing and food waste.
+- [Our World in Data energy dataset](https://github.com/owid/energy-data) provides 2024 domestic electricity generation shares. The local grid.json contains coal, gas, oil, nuclear, solar, wind, hydro and other renewables in that order for 195 countries and territories. The model allocates 430 kcal of cooking electricity by generation share and omits trade, transport, refrigeration, processing and food waste.
 
 ## How it was made
 
